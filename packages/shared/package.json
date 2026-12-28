@@ -1,0 +1,17 @@
+{
+  "name": "@catraca/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./testing/*": "./src/testing/*.ts",
+    "./gate": "./src/gate/index.ts",
+    "./account/*": "./src/account/*.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.0.1",
+    "viem": "^2.58.15"
+  }
+}

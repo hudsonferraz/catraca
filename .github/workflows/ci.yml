@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.2.18
+  FOUNDRY_VERSION: v1.5.1
+
+jobs:
+  checks:
+    name: Lint, types, contract and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Spec Kit working files stay local while a feature is in progress (see AGENTS.md / CLAUDE.md).
+      - name: No spec files committed
+        run: |
+          tracked="$(git ls-files specs .specify)"
+          if [ -n "$tracked" ]; then
+            echo "::error::Spec Kit files must not be committed:"
+            echo "$tracked"
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+
+      - run: bun install --frozen-lockfile
+      - name: Build contracts and regenerate ABIs
+        run: bun run build:contracts
+      - name: Generated ABIs are up to date
+        run: git diff --exit-code -- packages/shared/src/abis.ts
+      - run: bun run check
+      - run: bun run test:contracts
+      - run: bun run test
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+
+      - run: bun install --frozen-lockfile
+      - run: bun run build:contracts
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
