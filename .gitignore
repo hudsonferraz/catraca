@@ -1,0 +1,27 @@
+# Dependencies / build
+node_modules/
+dist/
+build/
+out/
+cache/
+.next/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Test / tooling
+coverage/
+.verify/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Spec Kit working files stay local while a feature is in progress - never commit new specs.
+specs/
+.specify/
