@@ -1,0 +1,30 @@
+{
+  "name": "catraca",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "seed": "bun scripts/seed-demo.ts",
+    "audit": "bun scripts/audit.ts",
+    "time:doors": "bun scripts/time.ts doors",
+    "time:end": "bun scripts/time.ts end",
+    "build:contracts": "bun scripts/forge.ts build && bun scripts/gen-abis.ts",
+    "test:contracts": "bun scripts/forge.ts test",
+    "test": "bun test --timeout 120000 packages services scripts apps",
+    "test:e2e": "bunx playwright test -c e2e/playwright.config.ts",
+    "check": "biome check . && tsc -b && bun scripts/forge.ts fmt --check"
+  },
+  "devDependencies": {
+    "@account-abstraction/contracts": "0.8.0",
+    "@biomejs/biome": "^2.6.12",
+    "@openzeppelin/contracts": "5.6.1",
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}

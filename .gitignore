@@ -25,3 +25,17 @@ Thumbs.db
 # Spec Kit working files stay local while a feature is in progress - never commit new specs.
 specs/
 .specify/
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
+
+# Local deployments and data
+deployments/*.json
+*.sqlite
+*.sqlite-*
+test-results/
+playwright-report/
+data/

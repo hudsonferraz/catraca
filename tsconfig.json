@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "services/api" },
+    { "path": "apps/web" },
+    { "path": "scripts" },
+    { "path": "e2e" }
+  ]
+}

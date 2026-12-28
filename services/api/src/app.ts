@@ -1,0 +1,64 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { createBundler } from "./bundler/bundler";
+import type { AppContext } from "./context";
+import { HttpError, json } from "./http";
+import { accountRoutes } from "./routes/accounts";
+import { dashboardRoutes } from "./routes/dashboard";
+import { eventRoutes } from "./routes/events";
+import { gateRoutes } from "./routes/gate";
+import { resaleRoutes } from "./routes/resale";
+
+export function createApp(ctx: AppContext) {
+  const app = new Hono();
+  app.use(
+    "*",
+    cors({ origin: (o) => o ?? "*", allowHeaders: ["content-type", "x-scanner", "x-ts", "x-sig"] }),
+  );
+
+  app.onError((err, c) => {
+    if (err instanceof HttpError) return c.json({ error: err.code, message: err.message }, err.status);
+    console.error(err);
+    return c.json({ error: "internal", message: "Something went wrong. Please try again." }, 500);
+  });
+  app.notFound((c) => c.json({ error: "not_found", message: `No route ${c.req.method} ${c.req.path}` }, 404));
+
+  app.get("/health", async (c) => {
+    let ok = true;
+    try {
+      await ctx.indexer.refreshHead();
+    } catch {
+      ok = false;
+    }
+    const s = ctx.indexer.status();
+    return c.json(
+      json({
+        ok: ok && s.lag <= 5n,
+        chainId: ctx.deployments.chainId,
+        indexedBlock: s.indexedBlock,
+        headBlock: s.headBlock,
+      }),
+    );
+  });
+
+  app.get("/config", (c) => {
+    const { chainId, startBlock: _s, ...contracts } = ctx.deployments;
+    return c.json({
+      chainId,
+      rpcUrl: ctx.publicRpcUrl,
+      bundlerUrl: `${ctx.publicApiUrl}/rpc`,
+      apiUrl: ctx.publicApiUrl,
+      contracts,
+    });
+  });
+
+  app.route("/", eventRoutes(ctx));
+  app.route("/", accountRoutes(ctx));
+  app.route("/", resaleRoutes(ctx));
+  app.route("/", gateRoutes(ctx));
+  app.route("/", dashboardRoutes(ctx));
+  app.route("/", createBundler({ rpcUrl: ctx.rpcUrl, entryPoint: ctx.deployments.entryPoint }).routes);
+  return app;
+}
+
+export type App = ReturnType<typeof createApp>;
