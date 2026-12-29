@@ -1,6 +1,7 @@
 /**
  * `bun run demo:deploy`: deploy the contracts to Base Sepolia from the operator key in `.env.demo`, with the
- * demo's settings (10-minute settlement, 0.05 ETH paymaster deposit), and write
+ * demo's settings (10-minute settlement, 0.01 ETH paymaster deposit: at Base Sepolia gas prices that
+ * sponsors thousands of operations, and anyone can top it up), and write
  * deployments/base-sepolia.json (committed, read by the API). Funds nothing else.
  */
 import { join } from "node:path";
@@ -25,8 +26,8 @@ export type DemoDeployOptions = {
 };
 
 export async function demoDeploy(o: DemoDeployOptions): Promise<Deployments> {
-  const deposit = o.paymasterDeposit ?? parseEther("0.05");
-  const min = deposit + (o.gasReserve ?? parseEther("0.01"));
+  const deposit = o.paymasterDeposit ?? parseEther("0.01");
+  const min = deposit + (o.gasReserve ?? parseEther("0.002"));
   const operator = privateKeyToAccount(o.operatorKey).address;
   const balance = await createPublicClient({ transport: http(o.rpcUrl) }).getBalance({ address: operator });
   if (balance < min) {

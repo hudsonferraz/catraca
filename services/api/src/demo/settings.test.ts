@@ -27,6 +27,12 @@ describe("runtime settings from the environment", () => {
     expect(s.confirmations).toBe(3);
     expect(s.pollMs).toBe(2000);
     expect(s.logChunk).toBe(40_000);
+    // Sized for a 0.01 ETH paymaster deposit at Base Sepolia gas prices.
+    expect(s.demo?.lowFunds).toEqual({
+      paymaster: 2_000_000_000_000_000n,
+      bundler: 500_000_000_000_000n,
+      operator: 500_000_000_000_000n,
+    });
   });
 
   test("every value can be overridden", () => {

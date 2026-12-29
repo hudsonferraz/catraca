@@ -54,9 +54,13 @@ Send Base Sepolia ETH to both addresses from a free faucet, for example the
 [Coinbase Developer Platform faucet](https://portal.cdp.coinbase.com/products/faucet) or the
 [Superchain faucet](https://console.optimism.io/faucet).
 
-- operator: at least **0.06 ETH** (a 0.05 ETH paymaster deposit, plus gas for the deployment,
+- operator: at least **0.012 ETH** (a 0.01 ETH paymaster deposit, plus gas for the deployment,
   the keeper and showcase events)
-- bundler: at least **0.01 ETH**
+- bundler: at least **0.002 ETH**
+
+Base Sepolia gas is very cheap (about 0.006 gwei at the time of writing): a deployment costs about
+0.0002 ETH and a sponsored operation about 0.000003 ETH, so the 0.01 ETH deposit covers thousands
+of operations. Some faucets give only 0.0001 ETH a claim; combine faucets if needed.
 
 ## 3. Deploy the contracts
 
@@ -65,7 +69,7 @@ bun run demo:deploy
 ```
 
 This deploys to Base Sepolia through `https://base-sepolia-rpc.publicnode.com` (set
-`DEMO_RPC_URL` to use another endpoint). It uses a 10-minute settlement period and a 0.05 ETH
+`DEMO_RPC_URL` to use another endpoint). It uses a 10-minute settlement period and a 0.01 ETH
 paymaster deposit, and writes `deployments/base-sepolia.json`. It refuses to run, and tells you
 how much is missing, if the operator can't cover the deposit and gas.
 
@@ -128,7 +132,7 @@ Then try it on real devices:
   Anyone can add to its deposit:
 
   ```bash
-  cast send <entryPoint> "depositTo(address)" <paymaster> --value 0.05ether \
+  cast send <entryPoint> "depositTo(address)" <paymaster> --value 0.01ether \
     --rpc-url https://base-sepolia-rpc.publicnode.com --interactive
   ```
 
@@ -144,17 +148,17 @@ Then try it on real devices:
   Re-enable **Demo smoke check** in the Actions tab if that happens.
 - **Tuning.** Override any of these in Render's environment:
 
-  | Variable                                                                  | Default                 | Meaning                                      |
-  | ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------- |
-  | `DEMO_OPS_PER_DAY`                                                        | 2000                    | sponsored operations a UTC day, for everyone |
-  | `DEMO_IP_OPS`                                                             | 60                      | operations per network address a day         |
-  | `DEMO_IP_ACCOUNTS`                                                        | 3                       | new accounts per network address a day       |
-  | `DEMO_IP_CLAIMS`                                                          | 4                       | demo-money claims per network address a day  |
-  | `DEMO_SENDER_OPS`                                                         | 40                      | operations per account a day                 |
-  | `DEMO_LOW_PAYMASTER_WEI`, `DEMO_LOW_BUNDLER_WEI`, `DEMO_LOW_OPERATOR_WEI` | 0.005, 0.002, 0.002 ETH | `fundsLow` thresholds                        |
-  | `CONFIRMATIONS`                                                           | 3                       | blocks the indexer stays behind the head     |
-  | `POLL_MS`                                                                 | 2000                    | indexer poll interval                        |
-  | `LOG_CHUNK`                                                               | 40000                   | blocks per log query during rebuilds         |
+  | Variable                                                                  | Default                   | Meaning                                      |
+  | ------------------------------------------------------------------------- | ------------------------- | -------------------------------------------- |
+  | `DEMO_OPS_PER_DAY`                                                        | 2000                      | sponsored operations a UTC day, for everyone |
+  | `DEMO_IP_OPS`                                                             | 60                        | operations per network address a day         |
+  | `DEMO_IP_ACCOUNTS`                                                        | 3                         | new accounts per network address a day       |
+  | `DEMO_IP_CLAIMS`                                                          | 4                         | demo-money claims per network address a day  |
+  | `DEMO_SENDER_OPS`                                                         | 40                        | operations per account a day                 |
+  | `DEMO_LOW_PAYMASTER_WEI`, `DEMO_LOW_BUNDLER_WEI`, `DEMO_LOW_OPERATOR_WEI` | 0.002, 0.0005, 0.0005 ETH | `fundsLow` thresholds                        |
+  | `CONFIRMATIONS`                                                           | 3                         | blocks the indexer stays behind the head     |
+  | `POLL_MS`                                                                 | 2000                      | indexer poll interval                        |
+  | `LOG_CHUNK`                                                               | 40000                     | blocks per log query during rebuilds         |
 
 ## If Render isn't an option
 

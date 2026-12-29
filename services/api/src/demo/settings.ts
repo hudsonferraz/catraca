@@ -77,9 +77,9 @@ export function runtimeSettings(env: Env): RuntimeSettings {
           senderOps: int(env, "DEMO_SENDER_OPS", 40),
         },
         lowFunds: {
-          paymaster: wei(env, "DEMO_LOW_PAYMASTER_WEI", 5_000_000_000_000_000n),
-          bundler: wei(env, "DEMO_LOW_BUNDLER_WEI", 2_000_000_000_000_000n),
-          operator: wei(env, "DEMO_LOW_OPERATOR_WEI", 2_000_000_000_000_000n),
+          paymaster: wei(env, "DEMO_LOW_PAYMASTER_WEI", 2_000_000_000_000_000n),
+          bundler: wei(env, "DEMO_LOW_BUNDLER_WEI", 500_000_000_000_000n),
+          operator: wei(env, "DEMO_LOW_OPERATOR_WEI", 500_000_000_000_000n),
         },
       }
     : null;

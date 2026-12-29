@@ -18,7 +18,7 @@ describe("demo:deploy", () => {
     await chain?.stop();
   });
 
-  test("deploys with a 600 s settlement and a 0.05 ETH paymaster deposit, and writes the file", async () => {
+  test("deploys with a 600 s settlement and a 0.01 ETH paymaster deposit, and writes the file", async () => {
     const key = generatePrivateKey();
     await client().request({
       method: "anvil_setBalance" as never,
@@ -42,12 +42,17 @@ describe("demo:deploy", () => {
         functionName: "balanceOf",
         args: [d.paymaster],
       }),
-    ).toBe(parseEther("0.05"));
+    ).toBe(parseEther("0.01"));
     rmSync(out, { force: true });
   }, 120_000);
 
   test("refuses when the operator can't cover the deposit and gas, and says how to get test ETH", async () => {
     const key = generatePrivateKey();
+    // Just under the 0.012 ETH needed (0.01 deposit + 0.002 gas reserve).
+    await client().request({
+      method: "anvil_setBalance" as never,
+      params: [privateKeyToAccount(key).address, toHex(parseEther("0.0119"))] as never,
+    });
     const out = join(import.meta.dir, "..", "deployments", "test-demo-refused.json");
     await expect(demoDeploy({ rpcUrl: chain.rpcUrl, operatorKey: key, outPath: out })).rejects.toThrow(
       /faucet/i,
