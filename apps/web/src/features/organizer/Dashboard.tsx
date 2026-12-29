@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, POLL_MS, useConfig } from "../../lib/api";
 import type { ApiEvent } from "../../lib/data";
+import { PhaseCountdown } from "../../lib/demo";
 import { useSession } from "../../lib/session";
 import { formatTime, Notice, Page, usd, useAction } from "../../lib/ui";
 import { PhaseBadge, Rules } from "../events/Rules";
@@ -73,6 +74,7 @@ export function Dashboard() {
           Public page
         </Link>
       </p>
+      <PhaseCountdown e={e} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat id="sold" label="Sold" value={x.sold} />
         <Stat id="remaining" label="Remaining" value={x.remaining} />

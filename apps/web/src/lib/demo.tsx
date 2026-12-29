@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { api, useConfig } from "./api";
+import { nextPhaseChange } from "./countdown";
 import { apiTracker, type ServiceState, serviceState } from "./service-state";
 import { useNow } from "./ui";
 
@@ -76,5 +77,23 @@ export function ServiceBanner() {
     >
       {SERVICE_TEXT[state]}
     </div>
+  );
+}
+
+/** "Doors open in 12 min" on the public demo, where phases last minutes (FR-007). Hidden locally. */
+export function PhaseCountdown({
+  e,
+}: {
+  e: { phase: string; saleStart: number; doorsOpen: number; end: number };
+}) {
+  const config = useConfig();
+  const now = useNow(1_000);
+  const demo = config.data?.demo;
+  const text = demo ? nextPhaseChange(e, now, demo.settlementSeconds) : null;
+  if (!text) return null;
+  return (
+    <p className="text-sm font-medium text-indigo-700 dark:text-indigo-300" data-testid="countdown">
+      {text}
+    </p>
   );
 }

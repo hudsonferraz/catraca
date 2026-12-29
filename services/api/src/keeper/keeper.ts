@@ -3,6 +3,7 @@ import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { type AppContext, chainNow } from "../context";
 import { type EventRow, phaseAt } from "../db/queries";
+import { createShowcaser } from "../demo/showcase";
 
 const BATCH = 50;
 
@@ -10,7 +11,8 @@ const BATCH = 50;
  * Background jobs run after each indexer tick, from the platform relayer account (anvil dev #2):
  * - cancelled events: `processRefunds` until every holder is refunded (FR-020);
  * - events past doors-open: `returnListings` until no listing is open (FR-017).
- * Both calls are permissionless on-chain; the keeper only makes them automatic.
+ * - demo only, while visitors are active: keep a showcase event on sale or announced (FR-005).
+ * Refunds and listing returns are permissionless on-chain; the keeper only makes them automatic.
  */
 export function startKeeper(ctx: AppContext) {
   const wallet = createWalletClient({
@@ -18,6 +20,7 @@ export function startKeeper(ctx: AppContext) {
     transport: http(ctx.rpcUrl),
   });
   const d = ctx.deployments;
+  const showcaser = ctx.demo ? createShowcaser(ctx, wallet) : null;
   let running = false;
 
   async function send(
@@ -64,6 +67,11 @@ export function startKeeper(ctx: AppContext) {
       }
     } catch (err) {
       console.error("keeper tick failed:", (err as Error).message);
+    }
+    try {
+      if (showcaser && ctx.activity?.active()) await showcaser.ensure(await chainNow(ctx));
+    } catch (err) {
+      console.error("showcase failed:", (err as Error).message);
     } finally {
       running = false;
     }

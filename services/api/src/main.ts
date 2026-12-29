@@ -7,6 +7,7 @@ import { createApp } from "./app";
 import { type AppContext, readSettlement } from "./context";
 import { migrate } from "./db/schema";
 import { runtimeSettings } from "./demo/settings";
+import { createActivity } from "./demo/showcase";
 import { buildHandlers } from "./indexer/handlers";
 import { createIndexer } from "./indexer/indexer";
 import { startKeeper } from "./keeper/keeper";
@@ -56,6 +57,7 @@ const ctx: AppContext = {
   relayerKey: settings.relayerKey,
   bundlerKey: settings.bundlerKey,
   demo: settings.demo,
+  activity: settings.demo ? createActivity() : undefined,
   corsOrigin: settings.corsOrigin,
   settlement: await readSettlement(client, deployments),
 };

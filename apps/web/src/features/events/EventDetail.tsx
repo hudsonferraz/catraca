@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfig } from "../../lib/api";
 import { useEvent, useListings, useMyTickets } from "../../lib/data";
-import { useDemoBudget } from "../../lib/demo";
+import { PhaseCountdown, useDemoBudget } from "../../lib/demo";
 import { useSession } from "../../lib/session";
 import { Notice, Page, usd, useAction } from "../../lib/ui";
 import { PhaseBadge, Rules } from "./Rules";
@@ -45,6 +45,7 @@ export function EventDetail() {
   return (
     <Page title={e.name} actions={<PhaseBadge phase={e.phase} />}>
       <p className="muted">{e.venue}</p>
+      <PhaseCountdown e={e} />
       <div className="card">
         <Rules e={e} />
         <p className="mt-3 text-sm">

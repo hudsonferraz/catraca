@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfig } from "../../lib/api";
 import { useEvent, useMyTickets } from "../../lib/data";
+import { PhaseCountdown } from "../../lib/demo";
 import { useSession } from "../../lib/session";
 import { formatTime, Notice, Page, usd, useAction } from "../../lib/ui";
 import { GatePass } from "../gate-pass/GatePass";
@@ -52,6 +53,7 @@ export function TicketView() {
           Event details
         </Link>
       </p>
+      {e && <PhaseCountdown e={e} />}
 
       {ticket.state === "listed" && (
         <div className="card space-y-3">

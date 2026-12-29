@@ -3,6 +3,7 @@ import { catracaEventsAbi } from "@catraca/shared/abis";
 import type { Deployments } from "@catraca/shared/config";
 import type { Hex, PublicClient } from "viem";
 import type { DemoSettings } from "./demo/settings";
+import type { Activity } from "./demo/showcase";
 import type { Indexer } from "./indexer/indexer";
 
 /** Everything a route needs. Built once in main.ts (or a test) and passed to createApp. */
@@ -22,6 +23,8 @@ export type AppContext = {
   bundlerKey?: Hex;
   /** Public-demo settings; `null`/absent locally. */
   demo?: DemoSettings | null;
+  /** Last visitor request; showcase events are only created while visitors are active (demo). */
+  activity?: Activity;
   /** Only this browser origin may call the API; `null`/absent allows any. */
   corsOrigin?: string | null;
   /** `CatracaEvents.SETTLEMENT()` of this deployment, in seconds. */
