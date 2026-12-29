@@ -65,6 +65,17 @@ test("offline gate: authorize scanner, admit, already used, expired code, sync o
   await scanner.reload();
   await expect(scanner.getByText(/Event \d+: 1 tickets/)).toBeVisible();
 
+  // A gate phone that refuses camera access gets a clear way out, and the paste form still works.
+  await scanner.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await scanner.getByRole("button", { name: "Scan with camera" }).click();
+  await expect(scanner.getByRole("alert")).toHaveText(
+    "Camera blocked. Allow it in your browser settings, or paste the code.",
+  );
+  await expect(scanner.getByLabel("Paste code")).toBeVisible();
+  await scanner.getByRole("button", { name: "Stop camera" }).click();
+
   const fresh = await currentCode(fan.page);
   await paste(scanner, fresh);
   await expect(scanner.getByTestId("verdict")).toHaveAttribute("data-verdict", "ADMITTED");

@@ -14,6 +14,7 @@ import QrScanner from "qr-scanner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import { api, useConfig } from "../../lib/api";
+import { cameraError, probeCamera } from "../../lib/camera";
 import { errorText, formatTime, Notice, Page } from "../../lib/ui";
 import { getScannerKey, lastEvent, loadData, type ScannerData, saveData, saveLastEvent } from "./store";
 
@@ -171,10 +172,12 @@ export function Scanner() {
     const s = new QrScanner(video.current, (r) => void check(r.data), {
       returnDetailedScanResult: true,
       maxScansPerSecond: 3,
+      preferredCamera: "environment",
     });
-    void s
-      .start()
-      .catch(() => setMessage({ kind: "error", text: "Camera unavailable. Paste the code instead." }));
+    const env = { secure: window.isSecureContext, hasMediaDevices: !!navigator.mediaDevices?.getUserMedia };
+    void (env.secure && env.hasMediaDevices ? probeCamera() : Promise.reject(new Error("no camera API")))
+      .then(() => s.start())
+      .catch((e: unknown) => setMessage({ kind: "error", text: cameraError(e, env) }));
     return () => {
       s.stop();
       s.destroy();
