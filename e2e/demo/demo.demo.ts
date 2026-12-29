@@ -63,7 +63,10 @@ test("a showcase is announced or on sale with a countdown; organizers get demo t
   await page.getByLabel("Venue").fill("Demo Hall");
   await page.getByRole("button", { name: "Publish event" }).click();
   await page.waitForURL(/\/organizer\/events\/\d+$/);
-  await expect(page.getByTestId("countdown")).toHaveText(/^Doors open in (9|10) min$/, { timeout: 20_000 });
+  // Doors-open rounds up to the minute (the inputs have no seconds) and the countdown rounds up too.
+  await expect(page.getByTestId("countdown")).toHaveText(/^Doors open in (9|10|11) min$/, {
+    timeout: 20_000,
+  });
 });
 
 test("a slow API shows 'waking up', and an unreachable one 'paused'", async ({ page }) => {

@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { entryPointAbi } from "@catraca/shared/abis";
-import { ANVIL_KEYS } from "@catraca/shared/testing/chain";
+import { ANVIL_KEYS } from "@catraca/shared/anvil-keys";
 import { privateKeyToAccount } from "viem/accounts";
 import type { AppContext } from "../context";
 

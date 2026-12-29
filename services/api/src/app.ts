@@ -21,9 +21,9 @@ export function createApp(ctx: AppContext) {
     }),
   );
 
-  // Visitor activity drives the demo showcase schedule; the keep-alive check on /health doesn't count.
+  // Visitor activity drives the demo showcase schedule; /health and the smoke check's probes don't count.
   app.use("*", async (c, next) => {
-    if (c.req.path !== "/health") ctx.activity?.touch();
+    if (c.req.path !== "/health" && !c.req.header("x-catraca-probe")) ctx.activity?.touch();
     await next();
   });
 

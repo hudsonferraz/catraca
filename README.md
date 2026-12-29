@@ -20,6 +20,10 @@ moment sales open, and they are enforced by contracts rather than by a company's
 
 > _Catraca_ is Brazilian Portuguese for a turnstile.
 
+**Try it:** [hudsonferraz.github.io/catraca](https://hudsonferraz.github.io/catraca/), a public demo
+on the Base Sepolia test network. Nothing to install and no real money: sign in with a passkey,
+get demo money and buy a ticket for the current showcase event (see [Public demo](#public-demo)).
+
 | Fan, mobile                                                    | Public event page, desktop (dark)                           |
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | ![Event page on a phone](docs/screenshots/event-390-light.png) | ![Public event page](docs/screenshots/public-1280-dark.png) |
@@ -65,7 +69,7 @@ flowchart LR
 | [services/api/](services/api/)       | Bundler, indexer, keeper and REST API in one Bun process. SQLite read model, rebuilt from the chain at any time.                       |
 | [apps/web/](apps/web/)               | React 19 + Vite PWA: fan, organizer, public and gate-scanner screens; dark and light themes.                                           |
 | [e2e/](e2e/)                         | Playwright end-to-end tests with a virtual WebAuthn authenticator, including the offline gate.                                         |
-| [scripts/](scripts/)                 | `dev`, `seed`, `audit`, `time:*` helpers.                                                                                              |
+| [scripts/](scripts/)                 | `dev`, `seed`, `audit`, `time:*` helpers, and `demo:keys`, `demo:deploy`, `demo:smoke` for the public demo.                            |
 
 ## Run it locally
 
@@ -100,12 +104,29 @@ scan the fan's code.
 bun run test:contracts   # forge: unit, fuzz and invariant tests
 bun run test             # bun test: shared libraries, API, indexer, keeper, scripts
 bun run test:e2e         # Playwright: buy, resale, offline gate, cancel, dashboard, collectible, themes
+bun run test:e2e:demo    # Playwright: the public-demo build (sub-path, banners, showcase, presets)
 bun run check            # biome + tsc + forge fmt --check
 ```
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all four on every pull request
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all of them, and builds the API image, on every pull request
 and on pushes to `main`. To refresh the README screenshots, run
 `UPDATE_SCREENSHOTS=1 bun run test:e2e themes`.
+
+## Public demo
+
+The live demo runs the same code on free tiers: the contracts on Base Sepolia, the API on a free
+Render web service, and the web app on GitHub Pages. Because chain time can't be moved there,
+showcase events run in real time: 15 minutes on sale, 10 minutes with doors open, then ended.
+Revenue is withdrawable 10 minutes later. A new showcase opens while people are visiting.
+
+- Use a phone or a computer with Touch ID, Windows Hello or a phone passkey.
+- To try the gate, open `/gate` on a second device and use its camera.
+- Sponsored transactions are limited per visitor and per day, so the test funds last. A free host
+  that has been asleep takes up to a minute to wake.
+
+To run your own copy, follow [docs/deploy-demo.md](docs/deploy-demo.md). You need
+`bun run demo:keys`, faucet ETH, `bun run demo:deploy`, a Render Blueprint, GitHub Pages and two
+repository variables.
 
 ## Design decisions
 

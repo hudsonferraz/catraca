@@ -6,7 +6,7 @@ import { createPublicClient, http, type PublicClient } from "viem";
 import { createApp } from "./app";
 import { type AppContext, readSettlement } from "./context";
 import { migrate } from "./db/schema";
-import { runtimeSettings } from "./demo/settings";
+import { assertKeysFor, runtimeSettings } from "./demo/settings";
 import { createActivity } from "./demo/showcase";
 import { buildHandlers } from "./indexer/handlers";
 import { createIndexer } from "./indexer/indexer";
@@ -20,6 +20,7 @@ const deploymentsPath = process.env.DEPLOYMENTS ?? join(root, "deployments", "lo
 const dbPath = process.env.DB_PATH ?? join(root, "data", "catraca.sqlite");
 
 const deployments = await loadDeployments(deploymentsPath);
+assertKeysFor(settings, deployments.chainId);
 mkdirSync(dirname(dbPath), { recursive: true });
 const client = createPublicClient({ transport: http(rpcUrl) }) as PublicClient;
 // Anvil redeploys to the same addresses, so identify the chain by its first block hash instead.

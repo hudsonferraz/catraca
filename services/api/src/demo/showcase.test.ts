@@ -126,7 +126,10 @@ describe("ensureShowcase via the keeper", () => {
       .filter((e) => e.name.startsWith("Catraca Showcase"))
       .sort((a, b) => a.saleStart - b.saleStart);
 
-  test("without recent visitor activity, nothing is created", async () => {
+  test("without recent visitor activity, nothing is created; health checks and probes don't count", async () => {
+    await t.app.request("/health");
+    await t.app.request("/events", { headers: { "x-catraca-probe": "1" } });
+    expect(activity.active()).toBe(false);
     await tick();
     expect(await showcases()).toEqual([]);
   }, 60_000);

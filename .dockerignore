@@ -1,0 +1,11 @@
+# Only what the API needs at runtime (see Dockerfile); everything else stays out of the image.
+*
+!package.json
+!bun.lock
+!packages/shared/package.json
+!packages/shared/src/**
+!services/api/package.json
+!services/api/src/**
+!apps/web/package.json
+!deployments/base-sepolia.json
+**/*.test.ts

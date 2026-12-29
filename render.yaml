@@ -1,0 +1,28 @@
+# Render Blueprint for the public demo API (free web service, Docker). See docs/deploy-demo.md.
+# Values marked `sync: false` are entered in the Render dashboard when the Blueprint is created; they are
+# never stored in this file.
+services:
+  - type: web
+    name: catraca-demo-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: RPC_URL
+        value: https://base-sepolia-rpc.publicnode.com
+      - key: PUBLIC_RPC_URL
+        value: https://base-sepolia-rpc.publicnode.com
+      # The service's own URL, e.g. https://catraca-demo-api.onrender.com
+      - key: PUBLIC_API_URL
+        sync: false
+      # The GitHub Pages origin, e.g. https://<user>.github.io
+      - key: CORS_ORIGIN
+        sync: false
+      # From .env.demo: BUNDLER_KEY, and OPERATOR_KEY as RELAYER_KEY.
+      - key: BUNDLER_KEY
+        sync: false
+      - key: RELAYER_KEY
+        sync: false

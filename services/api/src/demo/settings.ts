@@ -1,4 +1,4 @@
-import { ANVIL_KEYS } from "@catraca/shared/testing/chain";
+import { ANVIL_KEYS } from "@catraca/shared/anvil-keys";
 import type { Hex } from "viem";
 
 /** Abuse limits for the public demo: per IP, per account and per day. */
@@ -93,4 +93,18 @@ export function runtimeSettings(env: Env): RuntimeSettings {
     host: env.HOST || "127.0.0.1",
     corsOrigin: env.CORS_ORIGIN || null,
   };
+}
+
+/**
+ * Anvil's dev keys are public: anyone could drain or impersonate them. Refuse to run with them anywhere
+ * but a local anvil (chain 31337), so a public deployment can't start with a key left unset.
+ */
+export function assertKeysFor(s: Pick<RuntimeSettings, "bundlerKey" | "relayerKey">, chainId: number): void {
+  if (chainId === 31337) return;
+  const unset = [
+    s.bundlerKey === ANVIL_KEYS.bundler && "BUNDLER_KEY",
+    s.relayerKey === ANVIL_KEYS.relayer && "RELAYER_KEY",
+  ].filter(Boolean);
+  if (unset.length)
+    throw new Error(`Set ${unset.join(" and ")}: the default anvil keys are public (chain ${chainId}).`);
 }
