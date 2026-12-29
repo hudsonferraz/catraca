@@ -19,6 +19,9 @@ abstract contract CatracaFixture is Test {
     CatracaMarketplace internal market;
     CatracaGate internal gate;
 
+    /// @dev Set before `_deployCatraca()` to test a different settlement period.
+    uint256 internal settlementPeriod = 1 days;
+
     address internal organizer = makeAddr("organizer");
     address internal alice = makeAddr("alice");
     address internal bob = makeAddr("bob");
@@ -28,7 +31,7 @@ abstract contract CatracaFixture is Test {
         vm.warp(T0);
         usd = new MockUSD();
         ticket = new CatracaTicket();
-        events = new CatracaEvents(ticket, usd);
+        events = new CatracaEvents(ticket, usd, settlementPeriod);
         market = new CatracaMarketplace(events, ticket, usd);
         gate = new CatracaGate(events, ticket);
         ticket.setModules(address(events), address(market), address(gate));

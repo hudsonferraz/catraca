@@ -34,6 +34,7 @@ contracts/lib/
 
 # Local deployments and data
 deployments/*.json
+!deployments/base-sepolia.json
 *.sqlite
 *.sqlite-*
 test-results/

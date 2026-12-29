@@ -13,7 +13,10 @@ export function createApp(ctx: AppContext) {
   const app = new Hono();
   app.use(
     "*",
-    cors({ origin: (o) => o ?? "*", allowHeaders: ["content-type", "x-scanner", "x-ts", "x-sig"] }),
+    cors({
+      origin: (o) => (ctx.corsOrigin ? (o === ctx.corsOrigin ? o : null) : (o ?? "*")),
+      allowHeaders: ["content-type", "x-scanner", "x-ts", "x-sig"],
+    }),
   );
 
   app.onError((err, c) => {
@@ -49,6 +52,9 @@ export function createApp(ctx: AppContext) {
       bundlerUrl: `${ctx.publicApiUrl}/rpc`,
       apiUrl: ctx.publicApiUrl,
       contracts,
+      demo: ctx.demo
+        ? { network: ctx.demo.network, explorer: ctx.demo.explorer, settlementSeconds: ctx.settlement }
+        : null,
     });
   });
 
@@ -57,7 +63,14 @@ export function createApp(ctx: AppContext) {
   app.route("/", resaleRoutes(ctx));
   app.route("/", gateRoutes(ctx));
   app.route("/", dashboardRoutes(ctx));
-  app.route("/", createBundler({ rpcUrl: ctx.rpcUrl, entryPoint: ctx.deployments.entryPoint }).routes);
+  app.route(
+    "/",
+    createBundler({
+      rpcUrl: ctx.rpcUrl,
+      entryPoint: ctx.deployments.entryPoint,
+      submitterKey: ctx.bundlerKey,
+    }).routes,
+  );
   return app;
 }
 

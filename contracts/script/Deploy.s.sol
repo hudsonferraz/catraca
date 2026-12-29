@@ -33,10 +33,10 @@ contract Deploy is Script {
         EntryPoint ep = new EntryPoint();
         CatracaAccountFactory factory = new CatracaAccountFactory(IOzEntryPoint(address(ep)));
         CatracaPaymaster paymaster = new CatracaPaymaster(IEntryPoint(address(ep)), factory);
-        paymaster.deposit{value: 1_000 ether}();
+        paymaster.deposit{value: vm.envOr("PAYMASTER_DEPOSIT", uint256(1_000 ether))}();
         MockUSD usd = new MockUSD();
         CatracaTicket ticket = new CatracaTicket();
-        CatracaEvents events = new CatracaEvents(ticket, usd);
+        CatracaEvents events = new CatracaEvents(ticket, usd, vm.envOr("SETTLEMENT_SECONDS", uint256(1 days)));
         CatracaMarketplace market = new CatracaMarketplace(events, ticket, usd);
         CatracaGate gate = new CatracaGate(events, ticket);
         ticket.setModules(address(events), address(market), address(gate));

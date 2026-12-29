@@ -21,7 +21,11 @@ export type PublicConfig = {
   bundlerUrl: string;
   apiUrl: string;
   contracts: Omit<Deployments, "chainId" | "startBlock">;
+  /** Set on the public demo only (test network, short settlement); `null` locally. */
+  demo: DemoInfo | null;
 };
+
+export type DemoInfo = { network: string; explorer: string; settlementSeconds: number };
 
 const REQUIRED = ["entryPoint", "factory", "paymaster", "usd"] as const;
 const STORY = ["ticket", "events", "marketplace", "gate"] as const;

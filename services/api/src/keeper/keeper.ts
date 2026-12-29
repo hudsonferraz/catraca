@@ -43,7 +43,7 @@ export function startKeeper(ctx: AppContext) {
       const now = await chainNow(ctx);
       const rows = ctx.db.query("SELECT * FROM events").all() as EventRow[];
       for (const e of rows) {
-        const phase = phaseAt(e, now);
+        const phase = phaseAt(e, now, ctx.settlement);
         if (phase === "Cancelled") {
           const pending = await ctx.client.readContract({
             address: d.events,

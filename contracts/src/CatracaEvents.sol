@@ -17,7 +17,8 @@ interface IRefundableMarket {
 contract CatracaEvents is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    uint256 public constant SETTLEMENT = 1 days;
+    /// @notice Time after `end` before revenue can be withdrawn (1 day; minutes in the public demo).
+    uint256 public immutable SETTLEMENT;
     uint32 public constant MAX_SUPPLY = 1000;
     uint16 public constant MAX_MARKUP_BPS = 10_000;
     uint16 public constant MAX_FEE_BPS = 2_000;
@@ -115,7 +116,8 @@ contract CatracaEvents is ReentrancyGuard {
     );
     event ProceedsWithdrawn(uint64 indexed eventId, address indexed organizer, uint256 amount);
 
-    constructor(CatracaTicket ticket_, IERC20 usd_) {
+    constructor(CatracaTicket ticket_, IERC20 usd_, uint256 settlement_) {
+        SETTLEMENT = settlement_;
         ticket = ticket_;
         usd = usd_;
         deployer = msg.sender;

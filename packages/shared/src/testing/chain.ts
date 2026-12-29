@@ -46,7 +46,14 @@ async function waitForRpc(
 const randomPort = () => 10_000 + Math.floor(Math.random() * 20_000);
 const ATTEMPTS = 5;
 
-export async function deploy(rpcUrl: string, outPath: string): Promise<Deployments> {
+/** Deploy-time settings (see contracts/script/Deploy.s.sol); omitted ones keep the local defaults. */
+export type DeploySettings = { settlementSeconds?: number; paymasterDeposit?: bigint; privateKey?: Hex };
+
+export async function deploy(
+  rpcUrl: string,
+  outPath: string,
+  settings: DeploySettings = {},
+): Promise<Deployments> {
   // Foundry only writes into folders that exist; `deployments/` is not in a fresh checkout.
   mkdirSync(dirname(outPath), { recursive: true });
   const r = Bun.spawnSync(
@@ -58,17 +65,31 @@ export async function deploy(rpcUrl: string, outPath: string): Promise<Deploymen
       "--rpc-url",
       rpcUrl,
       "--private-key",
-      ANVIL_KEYS.deployer,
+      settings.privateKey ?? ANVIL_KEYS.deployer,
       "--slow",
     ],
-    { cwd: contractsDir, env: { ...process.env, DEPLOYMENTS_OUT: outPath }, stdout: "pipe", stderr: "pipe" },
+    {
+      cwd: contractsDir,
+      env: { ...process.env, DEPLOYMENTS_OUT: outPath, ...deployEnv(settings) },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
   );
   if (r.exitCode !== 0) throw new Error(`deploy failed:\n${r.stdout.toString()}\n${r.stderr.toString()}`);
   return loadDeployments(outPath);
 }
 
 /** Start an ephemeral anvil (osaka, random port), deploy the stack and return its addresses. */
-export async function startChain(opts: { blockTime?: number; port?: number } = {}): Promise<Chain> {
+function deployEnv(s: DeploySettings): Record<string, string> {
+  const env: Record<string, string> = {};
+  if (s.settlementSeconds !== undefined) env.SETTLEMENT_SECONDS = String(s.settlementSeconds);
+  if (s.paymasterDeposit !== undefined) env.PAYMASTER_DEPOSIT = s.paymasterDeposit.toString();
+  return env;
+}
+
+export async function startChain(
+  opts: { blockTime?: number; port?: number } & Omit<DeploySettings, "privateKey"> = {},
+): Promise<Chain> {
   let lastError = "";
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const port = attempt === 0 && opts.port ? opts.port : randomPort();
@@ -85,7 +106,7 @@ export async function startChain(opts: { blockTime?: number; port?: number } = {
     }
     const deploymentsPath = join(contractsDir, "..", "deployments", `test-${port}.json`);
     try {
-      const deployments = await deploy(rpcUrl, deploymentsPath);
+      const deployments = await deploy(rpcUrl, deploymentsPath, opts);
       return {
         rpcUrl,
         port,

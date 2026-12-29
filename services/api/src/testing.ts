@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { ANVIL_KEYS, type Chain } from "@catraca/shared/testing/chain";
 import { createPublicClient, http, type PublicClient } from "viem";
 import { createApp } from "./app";
-import type { AppContext } from "./context";
+import { type AppContext, readSettlement } from "./context";
 import { migrate } from "./db/schema";
 import { buildHandlers } from "./indexer/handlers";
 import { createIndexer } from "./indexer/indexer";
@@ -36,6 +36,7 @@ export async function createTestApp(chain: Chain, overrides: Partial<AppContext>
     publicRpcUrl: chain.rpcUrl,
     publicApiUrl: "http://127.0.0.1:8787",
     relayerKey: ANVIL_KEYS.relayer,
+    settlement: await readSettlement(client, chain.deployments),
     ...overrides,
   };
   const app = createApp(ctx);
