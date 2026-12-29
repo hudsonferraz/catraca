@@ -1,5 +1,5 @@
-import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Hex } from "viem";
 import { contractsDir, foundryBin } from "../../../../scripts/lib/foundry";
 import { type Deployments, loadDeployments } from "../config";
@@ -19,25 +19,36 @@ export type Chain = {
   stop: () => Promise<void>;
 };
 
-async function waitForRpc(url: string, timeoutMs = 15_000): Promise<void> {
+/** Resolves true once the RPC answers, false if the process exits first or the timeout passes. */
+async function waitForRpc(
+  url: string,
+  proc: { exitCode: number | null },
+  timeoutMs = 15_000,
+): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline && proc.exitCode === null) {
     try {
       const res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
       });
-      if (res.ok) return;
+      if (res.ok) return true;
     } catch {
       // not up yet
     }
     await Bun.sleep(100);
   }
-  throw new Error(`anvil did not start at ${url}`);
+  return false;
 }
 
+/** Random port below the OS ephemeral ranges (Linux 32768+, Windows 49152+), so it rarely collides. */
+const randomPort = () => 10_000 + Math.floor(Math.random() * 20_000);
+const ATTEMPTS = 5;
+
 export async function deploy(rpcUrl: string, outPath: string): Promise<Deployments> {
+  // Foundry only writes into folders that exist; `deployments/` is not in a fresh checkout.
+  mkdirSync(dirname(outPath), { recursive: true });
   const r = Bun.spawnSync(
     [
       foundryBin("forge"),
@@ -57,29 +68,39 @@ export async function deploy(rpcUrl: string, outPath: string): Promise<Deploymen
 }
 
 /** Start an ephemeral anvil (osaka, random port), deploy the stack and return its addresses. */
-export async function startChain(opts: { blockTime?: number } = {}): Promise<Chain> {
-  const port = 20_000 + Math.floor(Math.random() * 20_000);
-  const args = ["--hardfork", "osaka", "--port", String(port), "--silent", "--chain-id", "31337"];
-  if (opts.blockTime) args.push("--block-time", String(opts.blockTime));
-  const proc = Bun.spawn([foundryBin("anvil"), ...args], { stdout: "ignore", stderr: "ignore" });
-  const rpcUrl = `http://127.0.0.1:${port}`;
-  const deploymentsPath = join(contractsDir, "..", "deployments", `test-${port}.json`);
-  try {
-    await waitForRpc(rpcUrl);
-    const deployments = await deploy(rpcUrl, deploymentsPath);
-    return {
-      rpcUrl,
-      port,
-      deployments,
-      deploymentsPath,
-      stop: async () => {
-        proc.kill();
-        await proc.exited;
-        rmSync(deploymentsPath, { force: true });
-      },
-    };
-  } catch (e) {
-    proc.kill();
-    throw e;
+export async function startChain(opts: { blockTime?: number; port?: number } = {}): Promise<Chain> {
+  let lastError = "";
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    const port = attempt === 0 && opts.port ? opts.port : randomPort();
+    const args = ["--hardfork", "osaka", "--port", String(port), "--silent", "--chain-id", "31337"];
+    if (opts.blockTime) args.push("--block-time", String(opts.blockTime));
+    const proc = Bun.spawn([foundryBin("anvil"), ...args], { stdout: "ignore", stderr: "pipe" });
+    const rpcUrl = `http://127.0.0.1:${port}`;
+    if (!(await waitForRpc(rpcUrl, proc))) {
+      // Port taken or anvil crashed: keep its reason and try another port.
+      proc.kill();
+      await proc.exited;
+      lastError = `port ${port}: ${(await new Response(proc.stderr).text()).trim() || "no response"}`;
+      continue;
+    }
+    const deploymentsPath = join(contractsDir, "..", "deployments", `test-${port}.json`);
+    try {
+      const deployments = await deploy(rpcUrl, deploymentsPath);
+      return {
+        rpcUrl,
+        port,
+        deployments,
+        deploymentsPath,
+        stop: async () => {
+          proc.kill();
+          await proc.exited;
+          rmSync(deploymentsPath, { force: true });
+        },
+      };
+    } catch (e) {
+      proc.kill();
+      throw e;
+    }
   }
+  throw new Error(`anvil did not start after ${ATTEMPTS} attempts (last: ${lastError})`);
 }
