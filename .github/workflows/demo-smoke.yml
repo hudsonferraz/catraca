@@ -1,0 +1,26 @@
+name: Demo smoke check
+
+# Every 10 minutes: checks the public demo end to end, which also keeps the free API host awake.
+# Skipped until the repository variables DEMO_API_URL and DEMO_WEB_URL are set (docs/deploy-demo.md).
+# GitHub pauses scheduled workflows after 60 days without repository activity; re-enable it in the
+# Actions tab if that happens.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: ${{ vars.DEMO_API_URL != '' && vars.DEMO_WEB_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.18
+      - run: bun install --frozen-lockfile
+      - run: bun run demo:smoke "${{ vars.DEMO_API_URL }}" "${{ vars.DEMO_WEB_URL }}"

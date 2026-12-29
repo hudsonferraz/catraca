@@ -13,7 +13,7 @@ export function dashboardRoutes(ctx: AppContext) {
     if (!row) throw new HttpError(404, "not_found", "Event not found.");
     if (row.organizer !== org)
       throw new HttpError(403, "forbidden", "Only the organizer can open this dashboard.");
-    const ev = toEvent(ctx.db, row, await chainNow(ctx));
+    const ev = toEvent(ctx.db, row, await chainNow(ctx), ctx.settlement);
     const resales = ctx.db
       .query("SELECT price, fee FROM sales WHERE event_id = ? AND kind = 'resale'")
       .all(id) as { price: string; fee: string }[];

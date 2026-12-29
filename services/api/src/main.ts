@@ -2,22 +2,25 @@ import { Database } from "bun:sqlite";
 import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDeployments } from "@catraca/shared/config";
-import { ANVIL_KEYS } from "@catraca/shared/testing/chain";
 import { createPublicClient, http, type PublicClient } from "viem";
 import { createApp } from "./app";
-import type { AppContext } from "./context";
+import { type AppContext, readSettlement } from "./context";
 import { migrate } from "./db/schema";
+import { assertKeysFor, runtimeSettings } from "./demo/settings";
+import { createActivity } from "./demo/showcase";
 import { buildHandlers } from "./indexer/handlers";
 import { createIndexer } from "./indexer/indexer";
 import { startKeeper } from "./keeper/keeper";
 
 const root = join(import.meta.dir, "..", "..", "..");
 const port = Number(process.env.PORT ?? 8787);
+const settings = runtimeSettings(process.env);
 const rpcUrl = process.env.RPC_URL ?? "http://127.0.0.1:8545";
 const deploymentsPath = process.env.DEPLOYMENTS ?? join(root, "deployments", "local.json");
 const dbPath = process.env.DB_PATH ?? join(root, "data", "catraca.sqlite");
 
 const deployments = await loadDeployments(deploymentsPath);
+assertKeysFor(settings, deployments.chainId);
 mkdirSync(dirname(dbPath), { recursive: true });
 const client = createPublicClient({ transport: http(rpcUrl) }) as PublicClient;
 // Anvil redeploys to the same addresses, so identify the chain by its first block hash instead.
@@ -42,6 +45,8 @@ const indexer = createIndexer({
   client,
   fromBlock: BigInt(deployments.startBlock),
   handlers: buildHandlers(deployments),
+  confirmations: settings.confirmations,
+  chunkSize: BigInt(settings.logChunk),
 });
 
 const ctx: AppContext = {
@@ -52,12 +57,17 @@ const ctx: AppContext = {
   rpcUrl,
   publicRpcUrl: process.env.PUBLIC_RPC_URL ?? rpcUrl,
   publicApiUrl: process.env.PUBLIC_API_URL ?? `http://127.0.0.1:${port}`,
-  relayerKey: ANVIL_KEYS.relayer,
+  relayerKey: settings.relayerKey,
+  bundlerKey: settings.bundlerKey,
+  demo: settings.demo,
+  activity: settings.demo ? createActivity() : undefined,
+  corsOrigin: settings.corsOrigin,
+  settlement: await readSettlement(client, deployments),
 };
 
 const app = createApp(ctx);
 const keeper = startKeeper(ctx);
-indexer.start(1_000, () => keeper.tick());
+indexer.start(settings.pollMs, () => keeper.tick());
 
-Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch });
-console.log(`catraca api on http://127.0.0.1:${port} (rpc ${rpcUrl})`);
+Bun.serve({ port, hostname: settings.host, fetch: app.fetch });
+console.log(`catraca api on http://${settings.host}:${port} (rpc ${rpcUrl})`);

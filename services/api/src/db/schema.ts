@@ -99,6 +99,18 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (account, event_id, device_x, device_y)
   );
   `,
+  // 2: operations our paymaster sponsored, for the demo's daily budget.
+  `
+  CREATE TABLE sponsored_ops (
+    user_op_hash TEXT PRIMARY KEY,
+    sender TEXT NOT NULL,
+    paymaster TEXT NOT NULL,
+    success INTEGER NOT NULL,
+    actual_gas_cost TEXT NOT NULL,
+    block_time INTEGER NOT NULL
+  );
+  CREATE INDEX sponsored_ops_time ON sponsored_ops (block_time);
+  `,
 ];
 
 export function migrate(db: Database): void {

@@ -3,6 +3,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createPublicClient, http } from "viem";
 import { contractsDir } from "../../../../scripts/lib/foundry";
+import { catracaEventsAbi } from "../abis";
 import { type Chain, deploy, startChain } from "./chain";
 
 describe("test chain harness", () => {
@@ -61,6 +62,30 @@ describe("test chain harness", () => {
     } finally {
       await other?.stop();
       squatter.stop(true);
+    }
+  }, 120_000);
+
+  test("deploy-time settings: settlement period", async () => {
+    const short = await startChain({ settlementSeconds: 600 });
+    try {
+      const client = createPublicClient({ transport: http(short.rpcUrl) });
+      const read = (c: Chain) =>
+        client.readContract({
+          address: c.deployments.events,
+          abi: catracaEventsAbi,
+          functionName: "SETTLEMENT",
+        });
+      expect(await read(short)).toBe(600n);
+      const def = createPublicClient({ transport: http(chain.rpcUrl) });
+      expect(
+        await def.readContract({
+          address: chain.deployments.events,
+          abi: catracaEventsAbi,
+          functionName: "SETTLEMENT",
+        }),
+      ).toBe(86_400n);
+    } finally {
+      await short.stop();
     }
   }, 120_000);
 });

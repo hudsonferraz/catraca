@@ -125,6 +125,38 @@ describe("indexer", () => {
     expect(db.query("SELECT COUNT(*) AS n FROM t_transfers").get()).toEqual({ n: before.n + 1 });
   });
 
+  test("with confirmations: 3, the newest 3 blocks wait until 3 more blocks are mined", async () => {
+    const db = new Database(":memory:");
+    migrate(db);
+    const c = client();
+    const idx = createIndexer({
+      db,
+      client: c,
+      fromBlock: BigInt(chain.deployments.startBlock),
+      handlers: [transferHandler(chain.deployments.usd)],
+      confirmations: 3,
+    });
+    const mine = (n: number) =>
+      c.request({ method: "anvil_mine" as never, params: [`0x${n.toString(16)}`] as never });
+    // Earlier tests' blocks are confirmed first, so only the new transfer is pending below.
+    await mine(3);
+    await idx.tick();
+    const count = () => (db.query("SELECT COUNT(*) AS n FROM t_transfers").get() as { n: number }).n;
+    const before = count();
+    await faucet(ANVIL_KEYS.bundler);
+    const mined = await c.getBlockNumber({ cacheTime: 0 });
+    await idx.tick();
+    expect(count()).toBe(before);
+    expect(idx.status().indexedBlock).toBe(mined - 3n);
+    await mine(2);
+    await idx.tick();
+    expect(count()).toBe(before);
+    await mine(1);
+    await idx.tick();
+    expect(count()).toBe(before + 1);
+    expect(idx.status().indexedBlock).toBe(mined);
+  });
+
   test("migrations are idempotent and versioned", () => {
     const db = new Database(":memory:");
     migrate(db);
@@ -140,6 +172,7 @@ describe("indexer", () => {
       "admissions",
       "duplicates",
       "delegations",
+      "sponsored_ops",
     ]) {
       expect(db.query("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t)).toBeTruthy();
     }

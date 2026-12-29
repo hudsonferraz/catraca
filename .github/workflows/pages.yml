@@ -1,0 +1,50 @@
+name: Demo web app (GitHub Pages)
+
+# Builds the web app for https://<owner>.github.io/<repo>/ against the demo API and publishes it.
+# Does nothing until the repository variable DEMO_API_URL is set (docs/deploy-demo.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ vars.DEMO_API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.18
+      - run: bun install --frozen-lockfile
+      - name: Build
+        working-directory: apps/web
+        env:
+          VITE_API_URL: ${{ vars.DEMO_API_URL }}
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_DEMO: "1"
+        run: bunx vite build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -209,3 +209,61 @@ describe("bundler JSON-RPC", () => {
     throw new Error("op not mined");
   }
 });
+
+describe("bundler demo limits", () => {
+  const EP = "0x4337084d9e255ff0702461cf8895ce9e3b5ff108" as Address;
+  const USD = "0x00000000000000000000000000000000000000aa" as Address;
+  const op = {
+    sender: "0x00000000000000000000000000000000000000f1",
+    nonce: "0x0",
+    factory: "0x00000000000000000000000000000000000000cc",
+    factoryData: "0x",
+    callData: "0x",
+    callGasLimit: "0x0",
+    verificationGasLimit: "0x0",
+    preVerificationGas: "0x0",
+    maxFeePerGas: "0x0",
+    maxPriorityFeePerGas: "0x0",
+    signature: "0x",
+  };
+
+  test("a limited request gets -32099 with the reason, before any simulation, keyed by the forwarded address", async () => {
+    const seen: { ip: string; newAccount: boolean; counted: boolean }[] = [];
+    // An unreachable node: any simulation or chain call would fail with a different error.
+    const bundler = createBundler({
+      rpcUrl: "http://127.0.0.1:9",
+      entryPoint: EP,
+      usd: USD,
+      limiter: {
+        check: (k, ip) => {
+          seen.push({ ip, newAccount: k.newAccount, counted: false });
+          return "account_limit";
+        },
+        take: (k, ip) => {
+          seen.push({ ip, newAccount: k.newAccount, counted: true });
+          return "account_limit";
+        },
+      },
+    });
+    const app = new Hono().route("/", bundler.routes);
+    const call = async (method: string) =>
+      (await (
+        await app.request("/rpc", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [op, EP] }),
+        })
+      ).json()) as { error: { code: number; message: string; data: { reason: string } } };
+
+    const sent = await call("eth_sendUserOperation");
+    expect(sent.error.code).toBe(-32099);
+    expect(sent.error.data.reason).toBe("account_limit");
+    expect(sent.error.message).toMatch(/new accounts/);
+    const est = await call("eth_estimateUserOperationGas");
+    expect(est.error.code).toBe(-32099);
+    expect(seen).toEqual([
+      { ip: "203.0.113.7", newAccount: true, counted: true },
+      { ip: "203.0.113.7", newAccount: true, counted: false },
+    ]);
+  });
+});

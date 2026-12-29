@@ -2,6 +2,7 @@ import { mockUsdAbi } from "@catraca/shared/abis";
 import { useQueryClient } from "@tanstack/react-query";
 import { encodeFunctionData } from "viem";
 import { useConfig } from "../../lib/api";
+import { useDemoBudget } from "../../lib/demo";
 import { useSession } from "../../lib/session";
 import { Notice, Page, usd, useAction } from "../../lib/ui";
 import { useBalance } from "./useBalance";
@@ -10,6 +11,7 @@ export function Money() {
   const { client } = useSession();
   const config = useConfig();
   const balance = useBalance();
+  const budget = useDemoBudget();
   const qc = useQueryClient();
   const claim = useAction(async () => {
     if (!client || !config.data) throw new Error("The service is unavailable right now. Please try again.");
@@ -35,7 +37,7 @@ export function Money() {
           type="button"
           className="btn-primary"
           onClick={() => claim.run()}
-          disabled={claim.busy || !client}
+          disabled={claim.busy || !client || !!budget?.usedUp}
         >
           {claim.busy ? "Adding..." : "Get demo money"}
         </button>

@@ -20,15 +20,16 @@ export type EventRow = {
   withdrawn: number;
 };
 
+/** Default settlement period; the real one is read from `CatracaEvents.SETTLEMENT()` at start. */
 export const SETTLEMENT = 86_400;
 
 /** Same rule as CatracaEvents.phase(). */
-export function phaseAt(e: EventRow, now: number): Phase {
+export function phaseAt(e: EventRow, now: number, settlement = SETTLEMENT): Phase {
   if (e.cancelled) return "Cancelled";
   if (now < e.sale_start) return "Draft";
   if (now < e.doors_open) return "OnSale";
   if (now < e.end) return "DoorsOpen";
-  if (now < e.end + SETTLEMENT) return "Ended";
+  if (now < e.end + settlement) return "Ended";
   return "Settled";
 }
 
@@ -45,7 +46,7 @@ export function counts(db: Database, eventId: number) {
 }
 
 /** Public view of an event (no personal data beyond the organizer's public account address). */
-export function toEvent(db: Database, e: EventRow, now: number) {
+export function toEvent(db: Database, e: EventRow, now: number, settlement = SETTLEMENT) {
   const { sold, refunded } = counts(db, e.id);
   const face = BigInt(e.face);
   return {
@@ -66,7 +67,7 @@ export function toEvent(db: Database, e: EventRow, now: number) {
     resaleFeeBps: e.fee_bps,
     limitPerAccount: e.limit_per_account,
     maxResalePrice: maxResalePrice(face, e.cap_bps).toString(),
-    phase: phaseAt(e, now),
+    phase: phaseAt(e, now, settlement),
     cancelled: !!e.cancelled,
     withdrawn: !!e.withdrawn,
     proceedsHeld: e.withdrawn ? "0" : (face * BigInt(sold - refunded)).toString(),

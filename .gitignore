@@ -1,6 +1,7 @@
 # Dependencies / build
 node_modules/
 dist/
+dist-*/
 build/
 out/
 cache/
@@ -34,8 +35,13 @@ contracts/lib/
 
 # Local deployments and data
 deployments/*.json
+!deployments/base-sepolia.json
+!deployments/.gitkeep
 *.sqlite
 *.sqlite-*
 test-results/
 playwright-report/
 data/
+
+# TypeScript build cache
+*.tsbuildinfo

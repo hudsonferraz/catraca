@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router";
+import { type PasskeySupport, passkeySupport } from "../../lib/passkey-support";
 import { useSession } from "../../lib/session";
 import { Notice, Page, useAction } from "../../lib/ui";
 
@@ -10,6 +11,10 @@ export function SignIn() {
   const create = useAction(() => session.signUp(name));
   const existing = useAction(() => session.signIn());
   const next = (location.state as { next?: string } | null)?.next ?? "/money";
+  const [support, setSupport] = useState<PasskeySupport>("ok");
+  useEffect(() => {
+    void passkeySupport(window as never).then(setSupport);
+  }, []);
 
   if (session.passkey) return <Navigate to={next} replace />;
 
@@ -19,6 +24,18 @@ export function SignIn() {
         <p className="muted">
           Catraca uses a passkey - your fingerprint, face or device PIN. No password and nothing to install.
         </p>
+        {support === "none" && (
+          <Notice kind="error">
+            This browser can't use passkeys. Open this page in a current version of Chrome, Safari, Edge or
+            Firefox, or on your phone.
+          </Notice>
+        )}
+        {support === "no-platform" && (
+          <Notice kind="info">
+            This computer has no built-in passkey (like Touch ID or Windows Hello). You can still continue:
+            your browser will offer to use your phone instead.
+          </Notice>
+        )}
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -36,7 +53,7 @@ export function SignIn() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Ana"
           />
-          <button type="submit" className="btn-primary w-full" disabled={create.busy}>
+          <button type="submit" className="btn-primary w-full" disabled={create.busy || support === "none"}>
             {create.busy ? "Waiting for passkey..." : "Create a passkey"}
           </button>
         </form>
@@ -49,7 +66,7 @@ export function SignIn() {
           type="button"
           className="btn-secondary w-full"
           onClick={() => existing.run()}
-          disabled={existing.busy}
+          disabled={existing.busy || support === "none"}
         >
           Sign in with my passkey
         </button>

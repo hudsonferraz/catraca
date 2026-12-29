@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfig } from "../../lib/api";
 import { useEvent, useListings, useMyTickets } from "../../lib/data";
+import { PhaseCountdown, useDemoBudget } from "../../lib/demo";
 import { useSession } from "../../lib/session";
 import { Notice, Page, usd, useAction } from "../../lib/ui";
 import { PhaseBadge, Rules } from "./Rules";
@@ -17,6 +18,8 @@ export function EventDetail() {
   const config = useConfig();
   const qc = useQueryClient();
   const [qty, setQty] = useState(1);
+  const budget = useDemoBudget();
+  const paused = !!budget?.usedUp;
   const refresh = () => qc.invalidateQueries();
 
   const buy = useAction(async () => {
@@ -42,6 +45,7 @@ export function EventDetail() {
   return (
     <Page title={e.name} actions={<PhaseBadge phase={e.phase} />}>
       <p className="muted">{e.venue}</p>
+      <PhaseCountdown e={e} />
       <div className="card">
         <Rules e={e} />
         <p className="mt-3 text-sm">
@@ -80,7 +84,7 @@ export function EventDetail() {
                   onChange={(x) => setQty(Math.max(1, Number(x.target.value) || 1))}
                 />
               </div>
-              <button type="submit" className="btn-primary" disabled={buy.busy || !client}>
+              <button type="submit" className="btn-primary" disabled={buy.busy || !client || paused}>
                 {buy.busy ? "Buying..." : `Buy for ${usd(BigInt(e.faceValue) * BigInt(qty))}`}
               </button>
               <p className="muted w-full">
@@ -116,7 +120,7 @@ export function EventDetail() {
                   <button
                     type="button"
                     className="btn-secondary"
-                    disabled={buyResale.busy || !client}
+                    disabled={buyResale.busy || !client || paused}
                     onClick={() => buyResale.run(l.tokenId, l.price)}
                   >
                     Buy resale

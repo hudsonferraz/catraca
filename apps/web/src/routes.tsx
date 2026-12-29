@@ -14,21 +14,25 @@ import { Money } from "./features/wallet/Money";
 
 const guard = (el: React.ReactNode) => <RequireSession>{el}</RequireSession>;
 
-export const router = createBrowserRouter([
-  {
-    element: <Layout />,
-    children: [
-      { path: "/", element: <EventList /> },
-      { path: "/signin", element: <SignIn /> },
-      { path: "/events/:id", element: <EventDetail /> },
-      { path: "/e/:id", element: <EventPage /> },
-      { path: "/gate", element: <Scanner /> },
-      { path: "/money", element: guard(<Money />) },
-      { path: "/tickets", element: guard(<MyTickets />) },
-      { path: "/tickets/:tokenId", element: guard(<TicketView />) },
-      { path: "/organizer", element: guard(<OrganizerHome />) },
-      { path: "/organizer/new", element: guard(<CreateEvent />) },
-      { path: "/organizer/events/:id", element: guard(<Dashboard />) },
-    ],
-  },
-]);
+export const router = createBrowserRouter(
+  [
+    {
+      element: <Layout />,
+      children: [
+        { path: "/", element: <EventList /> },
+        { path: "/signin", element: <SignIn /> },
+        { path: "/events/:id", element: <EventDetail /> },
+        { path: "/e/:id", element: <EventPage /> },
+        { path: "/gate", element: <Scanner /> },
+        { path: "/money", element: guard(<Money />) },
+        { path: "/tickets", element: guard(<MyTickets />) },
+        { path: "/tickets/:tokenId", element: guard(<TicketView />) },
+        { path: "/organizer", element: guard(<OrganizerHome />) },
+        { path: "/organizer/new", element: guard(<CreateEvent />) },
+        { path: "/organizer/events/:id", element: guard(<Dashboard />) },
+      ],
+    },
+    // GitHub Pages serves the app under /<repo>/; locally the base is "/".
+  ],
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || "/" },
+);

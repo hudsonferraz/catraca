@@ -17,7 +17,11 @@
     "test:contracts": "bun scripts/forge.ts test",
     "test": "bun test --timeout 120000 packages services scripts apps",
     "test:e2e": "bunx playwright test -c e2e/playwright.config.ts",
-    "check": "biome check . && tsc -b && bun scripts/forge.ts fmt --check"
+    "test:e2e:demo": "bunx playwright test -c e2e/demo/playwright.demo.config.ts",
+    "check": "biome check . && tsc -b && bun scripts/forge.ts fmt --check",
+    "demo:keys": "bun scripts/demo-keys.ts",
+    "demo:deploy": "bun scripts/demo-deploy.ts",
+    "demo:smoke": "bun scripts/demo-smoke.ts"
   },
   "devDependencies": {
     "@account-abstraction/contracts": "0.8.0",

@@ -1,4 +1,5 @@
 import { actions, eventIdFromTx } from "@catraca/shared/actions";
+import type { DemoInfo } from "@catraca/shared/config";
 import { parseUsd } from "@catraca/shared/money";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -23,6 +24,29 @@ export function defaultTimes(now: number) {
     doorsOpen: toLocal(now + 7 * 86400),
     start: toLocal(now + 7 * 86400 + 3600),
     end: toLocal(now + 7 * 86400 + 4 * 3600),
+  };
+}
+
+export type TimingPreset = { id: string; label: string; sale: number; doors: number };
+
+/** Short real-time phases for the public demo, where chain time can't be moved (FR-008). */
+export function timingPresets(demo: DemoInfo | null | undefined): TimingPreset[] {
+  if (!demo) return [];
+  return [
+    { id: "quick", label: "Quick: 10 min sale, 5 min doors", sale: 600, doors: 300 },
+    { id: "showcase", label: "Showcase: 15 min sale, 10 min doors", sale: 900, doors: 600 },
+  ];
+}
+
+/** Sales open now; times round up to the minute (the inputs have no seconds). The show starts at doors-open. */
+export function presetTimes(p: TimingPreset, now: number) {
+  const up = (t: number) => toLocal(t + 59);
+  return {
+    openNow: true,
+    saleStart: up(now),
+    doorsOpen: up(now + p.sale),
+    start: up(now + p.sale),
+    end: up(now + p.sale + p.doors),
   };
 }
 
@@ -84,11 +108,16 @@ export function CreateEvent() {
   }));
   // Default dates follow chain time (which demos move with `time:*`), until the organizer edits one.
   const [timesEdited, setTimesEdited] = useState(false);
+  const [preset, setPreset] = useState<TimingPreset | null>(null);
   useEffect(() => {
-    if (chainNow.data !== undefined && !timesEdited) setF((x) => ({ ...x, ...defaultTimes(chainNow.data) }));
-  }, [chainNow.data, timesEdited]);
+    if (chainNow.data === undefined || timesEdited) return;
+    const times = preset ? presetTimes(preset, chainNow.data) : defaultTimes(chainNow.data);
+    setF((x) => ({ ...x, ...times }));
+  }, [chainNow.data, timesEdited, preset]);
   const { client } = useSession();
   const config = useConfig();
+  const demo = config.data?.demo;
+  const presets = timingPresets(demo);
   const pc = usePublicClient();
   const navigate = useNavigate();
   const problem = validate(f, now);
@@ -146,6 +175,33 @@ export function CreateEvent() {
           void create.run();
         }}
       >
+        {presets.length > 0 && (
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="label">Demo timings</legend>
+            <div className="flex flex-wrap gap-2">
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={preset?.id === p.id}
+                  className={preset?.id === p.id ? "btn-primary" : "btn-secondary"}
+                  onClick={() => {
+                    setPreset(p);
+                    setTimesEdited(false);
+                    setF((x) => ({ ...x, ...presetTimes(p, now) }));
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <p className="muted text-sm">
+              On the demo, phases last minutes so you can watch the whole event: sales open now, the show
+              starts when doors open, and revenue can be withdrawn{" "}
+              {Math.round((demo?.settlementSeconds ?? 0) / 60)} min after the end.
+            </p>
+          </fieldset>
+        )}
         {field("name", "Event name")}
         {field("venue", "Venue")}
         <div className="sm:col-span-2">

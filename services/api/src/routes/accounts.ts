@@ -30,7 +30,7 @@ export function accountRoutes(ctx: AppContext) {
     for (const e of ctx.db.query("SELECT * FROM events").all() as EventRow[]) events.set(e.id, e);
     const out = rows.map((r) => {
       const e = events.get(r.event_id);
-      const phase = e ? phaseAt(e, now) : "Draft";
+      const phase = e ? phaseAt(e, now, ctx.settlement) : "Draft";
       let state = r.state;
       if (state === "held" && (phase === "Ended" || phase === "Settled")) state = "collectible";
       else if (state === "held" && r.attended) state = "used";

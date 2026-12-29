@@ -71,6 +71,8 @@ jobs:
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
       - run: bun run test:e2e
+      - name: Public-demo build (sub-path, banners, showcase, presets)
+        run: bun run test:e2e:demo
 
       - name: Upload Playwright traces
         if: failure()
@@ -79,3 +81,19 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  docker:
+    name: API container image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the demo API image
+        run: docker build -t catraca-api .
+      - name: The image starts and refuses the public anvil keys off anvil
+        run: |
+          mkdir -p ci-deploy
+          printf '%s' '{"chainId":84532,"startBlock":1,"entryPoint":"0x0000000000000000000000000000000000000001","factory":"0x0000000000000000000000000000000000000002","paymaster":"0x0000000000000000000000000000000000000003","usd":"0x0000000000000000000000000000000000000004","ticket":"0x0000000000000000000000000000000000000005","events":"0x0000000000000000000000000000000000000006","marketplace":"0x0000000000000000000000000000000000000007","gate":"0x0000000000000000000000000000000000000008"}' > ci-deploy/base-sepolia.json
+          out="$(docker run --rm -v "$PWD/ci-deploy:/app/deployments:ro" -e RPC_URL=http://127.0.0.1:1 catraca-api 2>&1 || true)"
+          echo "$out"
+          echo "$out" | grep -q "the default anvil keys are public"
