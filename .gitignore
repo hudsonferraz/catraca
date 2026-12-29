@@ -40,3 +40,6 @@ deployments/*.json
 test-results/
 playwright-report/
 data/
+
+# TypeScript build cache
+*.tsbuildinfo
