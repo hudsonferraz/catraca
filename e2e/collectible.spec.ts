@@ -59,6 +59,16 @@ test("after the event ends a ticket can be sent as a keepsake, and the gate says
   await expect(fan.page.getByTestId("ticket-state")).toHaveText("Not attended · collectible");
   await fan.page.getByLabel("Recipient's Catraca account").fill(friendId);
   await fan.page.getByRole("button", { name: "Send ticket" }).click();
+  // The confirmation must survive the ticket leaving the fan's account: wait until the read model
+  // shows the friend as owner, then past one UI refresh (3 s), before checking it.
+  await expect
+    .poll(async () =>
+      (await apiGet<{ tokenId: string }[]>(`/accounts/${friendId}/tickets`)).some(
+        (t) => t.tokenId === tokenId,
+      ),
+    )
+    .toBe(true);
+  await fan.page.waitForTimeout(3_500);
   await expect(fan.page.getByText("Sent.")).toBeVisible();
 
   await friend.page.goto("/tickets");

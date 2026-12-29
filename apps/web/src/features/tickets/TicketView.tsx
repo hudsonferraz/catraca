@@ -1,5 +1,6 @@
 import { actions, ticketLabel } from "@catraca/shared/actions";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useConfig } from "../../lib/api";
 import { useEvent, useMyTickets } from "../../lib/data";
@@ -18,12 +19,26 @@ export function TicketView() {
   const { client, address } = useSession();
   const config = useConfig();
   const qc = useQueryClient();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const cancel = useAction(async () => {
     if (!client || !config.data || !ticket) throw new Error("Please try again.");
     await client.send(actions.cancelListing(config.data.contracts, BigInt(ticket.tokenId)));
     await qc.invalidateQueries();
   });
 
+  // Checked first: once sent, the ticket is no longer in this account's list.
+  if (sentTo) {
+    return (
+      <Page title="Ticket sent">
+        <Notice kind="success">
+          Sent. The ticket is now in account <span className="break-all font-mono">{sentTo}</span>.
+        </Notice>
+        <Link to="/tickets" className="btn-secondary">
+          Back to My tickets
+        </Link>
+      </Page>
+    );
+  }
   if (tickets.isLoading) return <Page title="Ticket">Loading...</Page>;
   if (!ticket) return <Page title="Ticket">This ticket is not in your account.</Page>;
   const e = event.data ?? null;
@@ -83,7 +98,7 @@ export function TicketView() {
             {ticket.attended ? "You attended this event." : "Not attended."} This ticket is now a keepsake you
             can keep or send.
           </p>
-          <SendTicket ticket={ticket} />
+          <SendTicket ticket={ticket} onSent={setSentTo} />
         </div>
       )}
       {address && (

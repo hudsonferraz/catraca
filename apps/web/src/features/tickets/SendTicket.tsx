@@ -8,7 +8,8 @@ import { useSession } from "../../lib/session";
 import { Notice, useAction } from "../../lib/ui";
 
 /** After the event ends a ticket is a collectible that can be sent to anyone (US6). */
-export function SendTicket({ ticket }: { ticket: ApiTicket }) {
+/** `onSent` lets the page keep showing a confirmation after the ticket has left this account. */
+export function SendTicket({ ticket, onSent }: { ticket: ApiTicket; onSent: (to: Address) => void }) {
   const { client, address } = useSession();
   const config = useConfig();
   const qc = useQueryClient();
@@ -19,6 +20,7 @@ export function SendTicket({ ticket }: { ticket: ApiTicket }) {
     await client.send(
       actions.sendTicket(config.data.contracts, address, to as Address, BigInt(ticket.tokenId)),
     );
+    onSent(to as Address);
     await qc.invalidateQueries();
   });
   return (
@@ -43,7 +45,6 @@ export function SendTicket({ ticket }: { ticket: ApiTicket }) {
       <button type="submit" className="btn-primary" disabled={send.busy || !client}>
         {send.busy ? "Sending..." : "Send ticket"}
       </button>
-      {send.done && <Notice kind="success">Sent.</Notice>}
       {send.error && <Notice kind="error">{send.error}</Notice>}
     </form>
   );
