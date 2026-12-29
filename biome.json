@@ -12,6 +12,7 @@
       "!test-results",
       "!data",
       "!**/dist",
+      "!**/dist-demo",
       "!deployments",
       "!packages/shared/src/abis.ts",
       "!test-results",

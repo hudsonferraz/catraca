@@ -108,8 +108,38 @@ function isNetworkError(e: unknown): boolean {
   return false;
 }
 
+/** JSON-RPC code the public demo's bundler uses for its abuse limits (see services/api/src/demo/limits.ts). */
+export const DEMO_LIMIT_CODE = -32099;
+
+/** Find a demo-limit error anywhere in a viem error chain. */
+function findDemoLimit(e: unknown): { message: string; reason: string } | null {
+  for (
+    let cur = e as
+        | { code?: unknown; data?: unknown; shortMessage?: unknown; details?: unknown; cause?: unknown }
+        | undefined,
+      i = 0;
+    cur && i < 10;
+    cur = cur.cause as typeof cur, i++
+  ) {
+    if (cur.code === DEMO_LIMIT_CODE) {
+      const reason = (cur.data as { reason?: unknown } | undefined)?.reason;
+      const message = typeof cur.details === "string" ? cur.details : String(cur.shortMessage ?? "");
+      return { message, reason: typeof reason === "string" ? reason : "limit" };
+    }
+  }
+  return null;
+}
+
 export function toActionError(e: unknown): CatracaActionError {
   if (e instanceof CatracaActionError) return e;
+  const limit = findDemoLimit(e);
+  if (limit) {
+    return new CatracaActionError(
+      "DemoLimit",
+      limit.message || "The demo's limit for today has been reached. Please try again tomorrow.",
+      [limit.reason],
+    );
+  }
   const decoded = decodeCatracaError(findRevertData(e));
   if (decoded) return new CatracaActionError(decoded.name, friendlyMessage(decoded.name), decoded.args);
   if (isNetworkError(e)) {
