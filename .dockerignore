@@ -8,4 +8,6 @@
 !services/api/src/**
 !apps/web/package.json
 !deployments/base-sepolia.json
+# Keeps the folder in a fresh checkout, before the demo is deployed.
+!deployments/.gitkeep
 **/*.test.ts
