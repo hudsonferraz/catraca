@@ -1,7 +1,10 @@
 import { join } from "node:path";
 import { createEvent, expect, signUp, test } from "./fixtures";
 
-const OUT = join(import.meta.dirname, "..", "docs", "screenshots");
+// Screenshots go to test-results/ on normal runs; set UPDATE_SCREENSHOTS=1 to refresh the ones in docs/.
+const OUT = process.env.UPDATE_SCREENSHOTS
+  ? join(import.meta.dirname, "..", "docs", "screenshots")
+  : join(import.meta.dirname, "..", "test-results", "screenshots");
 const WIDTHS = [390, 1280];
 
 test("key screens in dark and light at 390 px and 1280 px, with no horizontal overflow", async ({

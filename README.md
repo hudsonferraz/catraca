@@ -104,7 +104,8 @@ bun run check            # biome + tsc + forge fmt --check
 ```
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs all four on every pull request
-and on pushes to `main`.
+and on pushes to `main`. To refresh the README screenshots, run
+`UPDATE_SCREENSHOTS=1 bun run test:e2e themes`.
 
 ## Design decisions
 
