@@ -12,6 +12,8 @@ describe("runtime settings from the environment", () => {
     expect(s.relayerKey).toBe(ANVIL_KEYS.relayer);
     expect(s.confirmations).toBe(0);
     expect(s.pollMs).toBe(1000);
+    expect(s.logChunk).toBe(2000);
+    expect(s.host).toBe("127.0.0.1");
     expect(s.corsOrigin).toBeNull();
   });
 
@@ -24,6 +26,7 @@ describe("runtime settings from the environment", () => {
     });
     expect(s.confirmations).toBe(3);
     expect(s.pollMs).toBe(2000);
+    expect(s.logChunk).toBe(40_000);
   });
 
   test("every value can be overridden", () => {

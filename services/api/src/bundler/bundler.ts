@@ -14,19 +14,31 @@ import {
   toHex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { classifyOp, LIMIT_MESSAGES, type Limiter, type LimitReason } from "../demo/limits";
 
 /**
  * Minimal ERC-4337 bundler for local development. Each op is validated with an `eth_call` of `handleOps`,
  * its execution is pre-simulated so reverts reach the user before any gas is spent, then it is submitted
  * immediately (one op per bundle) from anvil dev account #1.
  */
-export type BundlerOptions = { rpcUrl: string; entryPoint: Address; submitterKey?: Hex };
+export type BundlerOptions = {
+  rpcUrl: string;
+  entryPoint: Address;
+  submitterKey?: Hex;
+  /** Public demo only: per-address, per-account and daily limits, checked before any simulation. */
+  limiter?: Pick<Limiter, "check" | "take">;
+  /** The demo dollar, to recognise money claims. Required with `limiter`. */
+  usd?: Address;
+};
+
+/** Demo-limit refusal (contracts/demo-interfaces.md). */
+export const DEMO_LIMIT_CODE = -32099;
 
 class RpcError extends Error {
   constructor(
     readonly code: number,
     message: string,
-    readonly data?: Hex,
+    readonly data?: Hex | { reason: LimitReason },
   ) {
     super(message);
   }
@@ -177,15 +189,25 @@ export function createBundler(opts: BundlerOptions) {
     return null;
   }
 
-  const handlers: Record<string, (params: unknown[]) => Promise<unknown>> = {
+  /** Throws -32099 when the demo limits refuse this op; `take` also counts it. */
+  function limit(op: RpcUserOperation, ip: string, take: boolean) {
+    if (!opts.limiter || !opts.usd) return;
+    const kind = classifyOp(op, opts.usd);
+    const reason = take ? opts.limiter.take(kind, ip) : opts.limiter.check(kind, ip);
+    if (reason) throw new RpcError(DEMO_LIMIT_CODE, LIMIT_MESSAGES[reason], { reason });
+  }
+
+  const handlers: Record<string, (params: unknown[], ip: string) => Promise<unknown>> = {
     eth_chainId: async () => toHex(await client.getChainId()),
     eth_supportedEntryPoints: async () => [opts.entryPoint],
-    eth_estimateUserOperationGas: async ([op, ep]) => {
+    eth_estimateUserOperationGas: async ([op, ep], ip) => {
       checkEntryPoint(ep);
+      limit(op as RpcUserOperation, ip, false);
       return estimate(op as RpcUserOperation);
     },
-    eth_sendUserOperation: async ([op, ep]) => {
+    eth_sendUserOperation: async ([op, ep], ip) => {
       checkEntryPoint(ep);
+      limit(op as RpcUserOperation, ip, true);
       return send(op as RpcUserOperation);
     },
     eth_getUserOperationReceipt: async ([hash]) => receipt(hash as Hex),
@@ -219,7 +241,7 @@ export function createBundler(opts: BundlerOptions) {
       });
     }
     try {
-      const result = await handler(body?.params ?? []);
+      const result = await handler(body?.params ?? [], clientIp(c.req.header.bind(c.req)));
       return c.json({ jsonrpc: "2.0", id, result: jsonSafe(result) });
     } catch (e) {
       if (e instanceof RpcError) {
@@ -230,6 +252,17 @@ export function createBundler(opts: BundlerOptions) {
   });
 
   return { routes };
+}
+
+/**
+ * The visitor's network address behind the host's proxy: Cloudflare's header when present, else the
+ * first `X-Forwarded-For` entry. Both can be forged by a client that reaches the host directly; the
+ * per-account and daily limits still bound what that can cost.
+ */
+export function clientIp(header: (name: string) => string | undefined): string {
+  const cf = header("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  return header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
 }
 
 /** JSON-RPC carries bigints as hex quantities. */

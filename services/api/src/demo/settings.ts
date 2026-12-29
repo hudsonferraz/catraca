@@ -31,6 +31,10 @@ export type RuntimeSettings = {
   /** Blocks to wait before indexing (reorg safety). */
   confirmations: number;
   pollMs: number;
+  /** Blocks per `eth_getLogs` query: public nodes allow larger ranges, which keeps rebuilds fast. */
+  logChunk: number;
+  /** Interface to listen on: loopback locally, all interfaces in a container (`HOST=0.0.0.0`). */
+  host: string;
   /** Only this origin may call the API from a browser; `null` allows any. */
   corsOrigin: string | null;
 };
@@ -85,6 +89,8 @@ export function runtimeSettings(env: Env): RuntimeSettings {
     relayerKey: key(env, "RELAYER_KEY", ANVIL_KEYS.relayer),
     confirmations: int(env, "CONFIRMATIONS", isDemo ? 3 : 0),
     pollMs: int(env, "POLL_MS", isDemo ? 2000 : 1000),
+    logChunk: int(env, "LOG_CHUNK", isDemo ? 40_000 : 2000),
+    host: env.HOST || "127.0.0.1",
     corsOrigin: env.CORS_ORIGIN || null,
   };
 }

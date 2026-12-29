@@ -44,6 +44,8 @@ const indexer = createIndexer({
   client,
   fromBlock: BigInt(deployments.startBlock),
   handlers: buildHandlers(deployments),
+  confirmations: settings.confirmations,
+  chunkSize: BigInt(settings.logChunk),
 });
 
 const ctx: AppContext = {
@@ -66,5 +68,5 @@ const app = createApp(ctx);
 const keeper = startKeeper(ctx);
 indexer.start(settings.pollMs, () => keeper.tick());
 
-Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch });
-console.log(`catraca api on http://127.0.0.1:${port} (rpc ${rpcUrl})`);
+Bun.serve({ port, hostname: settings.host, fetch: app.fetch });
+console.log(`catraca api on http://${settings.host}:${port} (rpc ${rpcUrl})`);

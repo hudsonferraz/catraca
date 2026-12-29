@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createBundler } from "./bundler/bundler";
 import type { AppContext } from "./context";
+import { createLimiter } from "./demo/limits";
+import { demoStatus, opsToday } from "./demo/status";
 import { HttpError, json } from "./http";
 import { accountRoutes } from "./routes/accounts";
 import { dashboardRoutes } from "./routes/dashboard";
@@ -40,12 +42,17 @@ export function createApp(ctx: AppContext) {
       ok = false;
     }
     const s = ctx.indexer.status();
+    // Behind by more than the confirmation window plus a margin means the read model is stale.
+    const maxLag = s.confirmations + (ctx.demo ? 30n : 5n);
+    const demo = await demoStatus(ctx).catch(() => null);
+    if (ctx.demo && !demo) ok = false;
     return c.json(
       json({
-        ok: ok && s.lag <= 5n,
+        ok: ok && s.lag <= maxLag && !demo?.fundsLow,
         chainId: ctx.deployments.chainId,
         indexedBlock: s.indexedBlock,
         headBlock: s.headBlock,
+        ...(demo ? { demo } : {}),
       }),
     );
   });
@@ -75,6 +82,8 @@ export function createApp(ctx: AppContext) {
       rpcUrl: ctx.rpcUrl,
       entryPoint: ctx.deployments.entryPoint,
       submitterKey: ctx.bundlerKey,
+      usd: ctx.deployments.usd,
+      limiter: ctx.demo ? createLimiter(ctx.demo.limits, { opsToday: () => opsToday(ctx.db) }) : undefined,
     }).routes,
   );
   return app;

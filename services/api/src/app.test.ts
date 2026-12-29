@@ -60,4 +60,30 @@ describe("app shell", () => {
     const other = await d.app.request("/health", { headers: { origin: "https://evil.example" } });
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
   });
+
+  test("GET /health has no demo section locally", async () => {
+    expect((await (await t.app.request("/health")).json()).demo).toBeUndefined();
+  });
+
+  test("demo mode: /health reports funds and today's budget, and is not ok when funds are low", async () => {
+    await t.indexer.tick();
+    const funded = await createTestApp(chain, { demo: runtimeSettings({ DEMO: "1" }).demo });
+    await funded.indexer.tick();
+    const body = await (await funded.app.request("/health")).json();
+    expect(body.ok).toBe(true);
+    expect(body.demo.opsCap).toBe(2000);
+    expect(typeof body.demo.opsToday).toBe("number");
+    for (const k of ["paymasterDeposit", "bundlerBalance", "operatorBalance"]) {
+      expect(BigInt(body.demo[k])).toBeGreaterThan(0n);
+    }
+    expect(body.demo.fundsLow).toBe(false);
+
+    const broke = await createTestApp(chain, {
+      demo: runtimeSettings({ DEMO: "1", DEMO_LOW_PAYMASTER_WEI: (10n ** 30n).toString() }).demo,
+    });
+    await broke.indexer.tick();
+    const low = await (await broke.app.request("/health")).json();
+    expect(low.demo.fundsLow).toBe(true);
+    expect(low.ok).toBe(false);
+  });
 });
