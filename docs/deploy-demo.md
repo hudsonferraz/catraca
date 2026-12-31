@@ -89,6 +89,12 @@ reads it.
 3. Wait for the deploy, then open `<PUBLIC_API_URL>/health`. Expect `"ok": true` and a `demo`
    section.
 
+The API reads the chain through `RPC_URL`, set in render.yaml to
+`https://base-sepolia.gateway.tenderly.co`. Don't point it at publicnode: publicnode answers
+Render's servers with a Cloudflare challenge (HTTP 403), and every chain call fails. Browsers
+keep using publicnode through `PUBLIC_RPC_URL`. If the Tenderly gateway starts refusing too, use
+another endpoint that serves `eth_getLogs` over at least 40,000 blocks (or lower `LOG_CHUNK`).
+
 The API refuses to start on a public network with the well-known anvil keys, so a key you forgot
 to set fails loudly instead of running unsafely.
 
