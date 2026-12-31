@@ -11,10 +11,11 @@ services:
     autoDeploy: true
     healthCheckPath: /health
     envVars:
-      # The API's own RPC. publicnode answers Render's servers with a Cloudflare challenge (403),
-      # so the server uses Tenderly's keyless gateway (log queries up to 90,000 blocks).
+      # The API's own RPCs, tried in order (a refused request moves to the next). publicnode answers
+      # Render's servers with a Cloudflare challenge (403); Tenderly's keyless gateway serves log
+      # queries up to 90,000 blocks but sometimes answers sends with 429, which Base's endpoint takes.
       - key: RPC_URL
-        value: https://base-sepolia.gateway.tenderly.co
+        value: https://base-sepolia.gateway.tenderly.co,https://sepolia.base.org
       - key: PUBLIC_RPC_URL
         value: https://base-sepolia-rpc.publicnode.com
       # The service's own URL, e.g. https://catraca-demo-api.onrender.com

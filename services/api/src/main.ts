@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadDeployments } from "@catraca/shared/config";
-import { createPublicClient, http, type PublicClient } from "viem";
+import { createPublicClient, type PublicClient } from "viem";
 import { createApp } from "./app";
 import { type AppContext, readSettlement } from "./context";
 import { migrate } from "./db/schema";
@@ -11,6 +11,7 @@ import { createActivity } from "./demo/showcase";
 import { buildHandlers } from "./indexer/handlers";
 import { createIndexer } from "./indexer/indexer";
 import { startKeeper } from "./keeper/keeper";
+import { publicRpcUrl, rpcTransport } from "./rpc";
 
 const root = join(import.meta.dir, "..", "..", "..");
 const port = Number(process.env.PORT ?? 8787);
@@ -22,7 +23,7 @@ const dbPath = process.env.DB_PATH ?? join(root, "data", "catraca.sqlite");
 const deployments = await loadDeployments(deploymentsPath);
 assertKeysFor(settings, deployments.chainId);
 mkdirSync(dirname(dbPath), { recursive: true });
-const client = createPublicClient({ transport: http(rpcUrl) }) as PublicClient;
+const client = createPublicClient({ transport: rpcTransport(rpcUrl) }) as PublicClient;
 // Anvil redeploys to the same addresses, so identify the chain by its first block hash instead.
 const chainKey = (await client.getBlock({ blockNumber: 1n }).catch(() => null))?.hash ?? deployments.factory;
 
@@ -55,7 +56,7 @@ const ctx: AppContext = {
   client,
   indexer,
   rpcUrl,
-  publicRpcUrl: process.env.PUBLIC_RPC_URL ?? rpcUrl,
+  publicRpcUrl: publicRpcUrl(rpcUrl, process.env.PUBLIC_RPC_URL),
   publicApiUrl: process.env.PUBLIC_API_URL ?? `http://127.0.0.1:${port}`,
   relayerKey: settings.relayerKey,
   bundlerKey: settings.bundlerKey,

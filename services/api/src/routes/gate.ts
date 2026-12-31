@@ -14,13 +14,13 @@ import {
   decodeEventLog,
   encodeFunctionData,
   type Hex,
-  http,
   recoverMessageAddress,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { type AppContext, chainNow } from "../context";
 import { getEventRow } from "../db/queries";
 import { HttpError } from "../http";
+import { rawRpc, rpcTransport } from "../rpc";
 import { addressParam, idParam } from "./params";
 
 const isHex = (v: unknown, bytes?: number): v is Hex =>
@@ -54,7 +54,7 @@ export function gateRoutes(ctx: AppContext) {
   const passkeys = new Map<string, { qx: Hex; qy: Hex }>();
   const relayer = createWalletClient({
     account: privateKeyToAccount(ctx.relayerKey),
-    transport: http(ctx.rpcUrl),
+    transport: rpcTransport(ctx.rpcUrl),
   });
 
   /** The account's passkey public key, read from the account contract (immutable, so cached). */
@@ -211,16 +211,10 @@ export function gateRoutes(ctx: AppContext) {
         b.sig,
       ] as const;
       const data = encodeFunctionData({ abi: catracaGateAbi, functionName: "recordAdmissions", args });
-      const sim = (await fetch(ctx.rpcUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "eth_call",
-          params: [{ from: relayer.account.address, to: d.gate, data }, "latest"],
-        }),
-      }).then((r) => r.json())) as { error?: { data?: Hex } };
+      const sim = await rawRpc(ctx.rpcUrl, "eth_call", [
+        { from: relayer.account.address, to: d.gate, data },
+        "latest",
+      ]);
       if (sim.error) {
         const name = decodeCatracaError(sim.error.data)?.name ?? "Failed";
         throw new HttpError(

@@ -10,11 +10,11 @@ import {
   decodeEventLog,
   encodeFunctionData,
   type Hex,
-  http,
   toHex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { classifyOp, LIMIT_MESSAGES, type Limiter, type LimitReason } from "../demo/limits";
+import { rawRpc, rpcTransport } from "../rpc";
 
 /**
  * Minimal ERC-4337 bundler for local development. Each op is validated with an `eth_call` of `handleOps`,
@@ -53,7 +53,7 @@ const GAS = {
 };
 
 export function createBundler(opts: BundlerOptions) {
-  const transport = http(opts.rpcUrl);
+  const transport = rpcTransport(opts.rpcUrl);
   const client = createPublicClient({ transport });
   const submitter = privateKeyToAccount(opts.submitterKey ?? ANVIL_KEYS.bundler);
   const wallet = createWalletClient({ account: submitter, transport });
@@ -64,12 +64,7 @@ export function createBundler(opts: BundlerOptions) {
     method: string,
     params: unknown[],
   ): Promise<{ result?: unknown; error?: { data?: Hex } }> {
-    const res = await fetch(opts.rpcUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    });
-    return (await res.json()) as { result?: unknown; error?: { data?: Hex } };
+    return rawRpc(opts.rpcUrl, method, params);
   }
 
   async function isDeployed(sender: Address) {

@@ -1,9 +1,10 @@
 import { catracaEventsAbi, catracaMarketplaceAbi } from "@catraca/shared/abis";
-import { createWalletClient, http } from "viem";
+import { createWalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { type AppContext, chainNow } from "../context";
 import { type EventRow, phaseAt } from "../db/queries";
 import { createShowcaser } from "../demo/showcase";
+import { rpcTransport } from "../rpc";
 
 const BATCH = 50;
 
@@ -17,7 +18,7 @@ const BATCH = 50;
 export function startKeeper(ctx: AppContext) {
   const wallet = createWalletClient({
     account: privateKeyToAccount(ctx.relayerKey),
-    transport: http(ctx.rpcUrl),
+    transport: rpcTransport(ctx.rpcUrl),
   });
   const d = ctx.deployments;
   const showcaser = ctx.demo ? createShowcaser(ctx, wallet) : null;
